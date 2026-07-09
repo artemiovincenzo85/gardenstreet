@@ -2,6 +2,14 @@
 
 import { create } from 'zustand'
 import type { Character, EventItem, GameState } from './types'
+import {
+  sfxScandal,
+  sfxMegaScandal,
+  sfxGossip,
+  sfxNextDay,
+  sfxError,
+  setMuted,
+} from './sounds'
 
 type FetchState = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -48,6 +56,7 @@ type GameStore = {
   isFetchingGossip: boolean
   fetchState: FetchState
   lastError: string | null
+  muted: boolean
   // последние изменения настроений (для подсветки)
   moodFlashes: Record<string, { delta: number; ts: number }>
 
@@ -64,6 +73,7 @@ type GameStore = {
   selectChar: (slug: string | null) => void
   selectLocation: (slug: string | null) => void
   clearError: () => void
+  toggleMute: () => void
 }
 
 const API = {
@@ -91,6 +101,7 @@ export const useGame = create<GameStore>((set, get) => ({
   isFetchingGossip: false,
   fetchState: 'idle',
   lastError: null,
+  muted: false,
   moodFlashes: {},
 
   init: async () => {
@@ -160,8 +171,10 @@ export const useGame = create<GameStore>((set, get) => ({
       }
       const data = await res.json()
       set({ gossip: data, isFetchingGossip: false })
+      sfxGossip()
       return true
     } catch (e) {
+      sfxError()
       set({
         isFetchingGossip: false,
         lastError: e instanceof Error ? e.message : 'gossip error',
@@ -193,6 +206,9 @@ export const useGame = create<GameStore>((set, get) => ({
         }
       }
       set({ moodFlashes: flashes })
+      // звук скандала (мега или обычный)
+      if (opts?.megaScandal) sfxMegaScandal()
+      else sfxScandal()
       // обновляем всё
       await Promise.all([
         get().refreshState(),
@@ -224,8 +240,10 @@ export const useGame = create<GameStore>((set, get) => ({
       // Сбрасываем устаревшую сплетню при смене дня
       set({ gossip: null })
       set({ isAdvancingDay: false })
+      sfxNextDay()
       return true
     } catch (e) {
+      sfxError()
       set({
         isAdvancingDay: false,
         lastError: e instanceof Error ? e.message : 'next-day error',
@@ -248,4 +266,9 @@ export const useGame = create<GameStore>((set, get) => ({
   selectChar: (slug) => set({ selectedCharSlug: slug }),
   selectLocation: (slug) => set({ selectedLocationSlug: slug }),
   clearError: () => set({ lastError: null }),
+  toggleMute: () => {
+    const next = !get().muted
+    set({ muted: next })
+    setMuted(next)
+  },
 }))

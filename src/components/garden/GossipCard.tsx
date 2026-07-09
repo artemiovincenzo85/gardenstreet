@@ -111,7 +111,7 @@ export function GossipCard() {
               className="py-2 text-center"
             >
               <p className="mb-2 text-sm" style={{ color: 'var(--garden-ink-soft)' }}>
-                Ольга пока не подслушала ничего интересного...
+                Ольга Швырева пока не подслушала ничего интересного...
               </p>
               <Button
                 onClick={() => fetchGossip()}

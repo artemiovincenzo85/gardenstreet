@@ -6,6 +6,7 @@ import Image from 'next/image'
 import { useGame } from '@/lib/store'
 import type { Character } from '@/lib/types'
 import { CharacterAvatar } from './CharacterAvatar'
+import { sfxClick } from '@/lib/sounds'
 
 type LocWithChars = {
   id: string
@@ -59,10 +60,14 @@ export function StreetMap() {
               initial={{ opacity: 0, scale: 0.5, y: -10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               transition={{ delay: 0.1 + i * 0.08, type: 'spring', stiffness: 200 }}
-              onClick={() => selectLocation(loc.slug)}
+              onClick={() => {
+                sfxClick()
+                selectLocation(loc.slug)
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault()
+                  sfxClick()
                   selectLocation(loc.slug)
                 }
               }}

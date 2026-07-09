@@ -6,13 +6,15 @@ import { TensionMeter } from './TensionMeter'
 import { ScandalButton } from './ScandalButton'
 import { MegaScandalButton } from './MegaScandalButton'
 import { WeatherBadge } from './WeatherBadge'
-import { Sun, RotateCw, Loader2 } from 'lucide-react'
+import { Sun, RotateCw, Loader2, Volume2, VolumeX } from 'lucide-react'
 
 export function GameHeader() {
   const state = useGame((s) => s.state)
   const nextDay = useGame((s) => s.nextDay)
   const isAdvancingDay = useGame((s) => s.isAdvancingDay)
   const resetGame = useGame((s) => s.resetGame)
+  const muted = useGame((s) => s.muted)
+  const toggleMute = useGame((s) => s.toggleMute)
 
   return (
     <header
@@ -87,6 +89,18 @@ export function GameHeader() {
             style={{ color: 'var(--garden-ink-soft)' }}
           >
             <RotateCw className="h-3.5 w-3.5" />
+          </Button>
+
+          {/* Mute / Unmute */}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => toggleMute()}
+            className="gap-1.5"
+            title={muted ? 'Включить звук' : 'Выключить звук'}
+            style={{ color: 'var(--garden-ink-soft)' }}
+          >
+            {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
           </Button>
         </div>
       </div>

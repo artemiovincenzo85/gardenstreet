@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion'
 import Image from 'next/image'
 import { cn } from '@/lib/utils'
+import { sfxClick } from '@/lib/sounds'
 
 type Props = {
   name: string
@@ -38,7 +39,12 @@ export function CharacterAvatar({
   return (
     <motion.button
       type="button"
-      onClick={onClick}
+      onClick={() => {
+        if (onClick) {
+          sfxClick()
+          onClick()
+        }
+      }}
       whileHover={onClick ? { scale: 1.08, y: -2 } : undefined}
       whileTap={onClick ? { scale: 0.95 } : undefined}
       className={cn(
