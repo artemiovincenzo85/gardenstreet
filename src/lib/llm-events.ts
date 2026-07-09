@@ -27,8 +27,9 @@ function buildPrompt(params: {
   locationSlug?: string | null
   participantSlugs?: string[]
   focusMood?: string
+  megaScandal?: boolean
 }): string {
-  const { day, tension, characters, locations, locationSlug, participantSlugs, focusMood } = params
+  const { day, tension, characters, locations, locationSlug, participantSlugs, focusMood, megaScandal } = params
 
   const focusLoc = locationSlug ? locations.find((l) => l.slug === locationSlug) : null
   const focusChars = participantSlugs?.length
@@ -52,6 +53,14 @@ function buildPrompt(params: {
 
   const moodLine = focusMood ? `\nЖелаемый тип события: «${focusMood}».` : ''
 
+  const sceneInstr = megaScandal
+    ? 'Придумай ОДНО БОЛЬШОЕ сумасшедшее событие — МЕГА-СКАНДАЛ, в который втянуто МАКСИМУМ персонажей из списка (4-7 штук). Это должна быть всеобщая катавасия: кто-то кричит, кто-то ревнует, кто-то крадёт, кто-то мирит, кто-то подливает масла в огонь. Валера обязательно орёт «проститутка!» в воздух или на кого-то. 4-6 предложений, хаос и юмор.'
+    : 'Придумай ОДНО короткое смешное событие этого дня на улице Гарден-стрит с участием 2-4 персонажей из списка выше. Событие должно быть живым, с диалогом или действием, отражать характеры героев. Не более 3-4 предложений. Юмор должен быть тонким и добрым, не унижающим.'
+
+  const intensityLine = megaScandal
+    ? '"intensity": число от 70 до 95 (градус мега-скандала),'
+    : '"intensity": число от 10 до 95 (градус скандала),'
+
   return `Ты — сценарист юмористического веб-сериала «Гарден-стрит» про русских алкашей Валеру и Валентину, их соседей и работников псевдоэлитной базы отдыха «Вилла Тварина». Стиль: тёплая бытовая сатира в духе «Наша Раша» и «Счастливы вместе», без пошлости и мата, с колоритными русскими выражениями типа «ирод», «карась», «проститутка» (как ругательство в воздух).
 
 ТЕКУЩИЙ ДЕНЬ: ${day}
@@ -64,14 +73,14 @@ ${charList}
 ${locList}
 ${focusLine}${moodLine}
 
-Придумай ОДНО короткое смешное событие этого дня на улице Гарден-стрит с участием 2-4 персонажей из списка выше. Событие должно быть живым, с диалогом или действием, отражать характеры героев. Не более 3-4 предложений. Юмор должен быть тонким и добрым, не унижающим.
+${sceneInstr}
 
 Верни СТРОГО валидный JSON без markdown и без пояснений, в формате:
 {
   "title": "короткий цепляющий заголовок (5-8 слов)",
-  "content": "описание события 2-4 предложения с юмором",
+  "content": "описание события с юмором",
   "mood": "один из: ${MOODS.join(' | ')}",
-  "intensity": число от 10 до 95 (градус скандала),
+  ${intensityLine}
   "participantSlugs": ["slug1", "slug2"],
   "effects": [
     { "slug": "slug1", "moodDelta": -8, "reputationDelta": 3 }
@@ -100,6 +109,7 @@ export async function generateScandalEvent(opts: {
   locationSlug?: string | null
   participantSlugs?: string[]
   focusMood?: string
+  megaScandal?: boolean
 }): Promise<GeneratedEvent> {
   const [characters, locations, gameState] = await Promise.all([
     db.character.findMany(),
@@ -117,6 +127,7 @@ export async function generateScandalEvent(opts: {
     locationSlug: opts.locationSlug ?? null,
     participantSlugs: opts.participantSlugs,
     focusMood: opts.focusMood,
+    megaScandal: opts.megaScandal,
   })
 
   const zai = await getZai()

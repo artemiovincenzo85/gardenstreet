@@ -6,17 +6,25 @@ import { db } from '@/lib/db'
 export async function POST(req: NextRequest) {
   await ensureSeedData()
   try {
-    let body: { locationSlug?: string; participantSlugs?: string[]; focusMood?: string } = {}
+    let body: { locationSlug?: string; participantSlugs?: string[]; focusMood?: string; megaScandal?: boolean } = {}
     try {
       body = await req.json()
     } catch {
       /* empty body is fine */
     }
 
+    // Для мега-скандала: передаём ВСЕХ персонажей как возможных участников
+    let participantSlugs = body.participantSlugs
+    if (body.megaScandal) {
+      const allChars = await db.character.findMany({ select: { slug: true } })
+      participantSlugs = allChars.map((c) => c.slug)
+    }
+
     const generated = await generateScandalEvent({
       locationSlug: body.locationSlug,
-      participantSlugs: body.participantSlugs,
-      focusMood: body.focusMood,
+      participantSlugs,
+      focusMood: body.focusMood ?? (body.megaScandal ? 'скандал' : undefined),
+      megaScandal: body.megaScandal,
     })
 
     const { event, newTension } = await persistEvent(generated, body.locationSlug)

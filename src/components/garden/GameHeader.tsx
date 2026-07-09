@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { useGame } from '@/lib/store'
 import { TensionMeter } from './TensionMeter'
 import { ScandalButton } from './ScandalButton'
+import { MegaScandalButton } from './MegaScandalButton'
 import { WeatherBadge } from './WeatherBadge'
 import { Sun, RotateCw, Loader2 } from 'lucide-react'
 
@@ -70,6 +71,9 @@ export function GameHeader() {
           </Button>
 
           <ScandalButton />
+
+          {/* Пасхалка: мега-скандал всех со всеми */}
+          <MegaScandalButton />
 
           {/* Сброс (мелкая кнопка) */}
           <Button
