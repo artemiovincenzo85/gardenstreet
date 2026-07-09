@@ -1,0 +1,210 @@
+import ZAI from 'z-ai-web-dev-sdk'
+import { db } from './db'
+
+export type GeneratedEvent = {
+  title: string
+  content: string
+  mood: string
+  intensity: number
+  participantSlugs: string[]
+  effects: { slug: string; moodDelta: number; reputationDelta: number }[]
+}
+
+const MOODS = ['скандал', 'бытовой', 'романтический', 'криминал', 'мистика', 'семейный']
+
+// Кэшируем инстанс SDK
+let zaiInstance: Awaited<ReturnType<typeof ZAI.create>> | null = null
+async function getZai() {
+  if (!zaiInstance) zaiInstance = await ZAI.create()
+  return zaiInstance
+}
+
+function buildPrompt(params: {
+  day: number
+  tension: number
+  characters: Array<{ slug: string; name: string; role: string; description: string; mood: number; reputation: number; catchphrase?: string | null }>
+  locations: Array<{ slug: string; name: string; description: string }>
+  locationSlug?: string | null
+  participantSlugs?: string[]
+  focusMood?: string
+}): string {
+  const { day, tension, characters, locations, locationSlug, participantSlugs, focusMood } = params
+
+  const focusLoc = locationSlug ? locations.find((l) => l.slug === locationSlug) : null
+  const focusChars = participantSlugs?.length
+    ? characters.filter((c) => participantSlugs.includes(c.slug))
+    : null
+
+  const charList = (focusChars ?? characters)
+    .map(
+      (c) =>
+        `- ${c.name} (slug: ${c.slug}): ${c.role}. ${c.description} Настроение: ${c.mood}/100, репутация: ${c.reputation}/100. Коронная фраза: «${c.catchphrase ?? '—'}»`,
+    )
+    .join('\n')
+
+  const locList = locations
+    .map((l) => `- ${l.name} (slug: ${l.slug}): ${l.description}`)
+    .join('\n')
+
+  const focusLine = focusLoc
+    ? `\nСЦЕНА происходит на локации: ${focusLoc.name}. ${focusLoc.description}`
+    : '\nСЦЕНА происходит там, где логично по сюжету.'
+
+  const moodLine = focusMood ? `\nЖелаемый тип события: «${focusMood}».` : ''
+
+  return `Ты — сценарист юмористического веб-сериала «Гарден-стрит» про русских алкашей Валеру и Валентину, их соседей и работников псевдоэлитной базы отдыха «Вилла Тварина». Стиль: тёплая бытовая сатира в духе «Наша Раша» и «Счастливы вместе», без пошлости и мата, с колоритными русскими выражениями типа «ирод», «карась», «проститутка» (как ругательство в воздух).
+
+ТЕКУЩИЙ ДЕНЬ: ${day}
+ГРАДУС НАПРЯЖЕНИЯ НА УЛИЦЕ: ${tension}/100
+
+ПЕРСОНАЖИ:
+${charList}
+
+ЛОКАЦИИ:
+${locList}
+${focusLine}${moodLine}
+
+Придумай ОДНО короткое смешное событие этого дня на улице Гарден-стрит с участием 2-4 персонажей из списка выше. Событие должно быть живым, с диалогом или действием, отражать характеры героев. Не более 3-4 предложений. Юмор должен быть тонким и добрым, не унижающим.
+
+Верни СТРОГО валидный JSON без markdown и без пояснений, в формате:
+{
+  "title": "короткий цепляющий заголовок (5-8 слов)",
+  "content": "описание события 2-4 предложения с юмором",
+  "mood": "один из: ${MOODS.join(' | ')}",
+  "intensity": число от 10 до 95 (градус скандала),
+  "participantSlugs": ["slug1", "slug2"],
+  "effects": [
+    { "slug": "slug1", "moodDelta": -10..+10, "reputationDelta": -10..+10 }
+  ]
+}
+Все slug в participantSlugs и effects должны быть из списка персонажей выше. deltas — небольшие числа от -15 до +15.`
+}
+
+export async function generateScandalEvent(opts: {
+  locationSlug?: string | null
+  participantSlugs?: string[]
+  focusMood?: string
+}): Promise<GeneratedEvent> {
+  const [characters, locations, gameState] = await Promise.all([
+    db.character.findMany(),
+    db.location.findMany(),
+    db.gameState.findUnique({ where: { id: 'singleton' } }),
+  ])
+
+  if (!gameState) throw new Error('Game state not initialized')
+
+  const prompt = buildPrompt({
+    day: gameState.day,
+    tension: gameState.tension,
+    characters,
+    locations,
+    locationSlug: opts.locationSlug ?? null,
+    participantSlugs: opts.participantSlugs,
+    focusMood: opts.focusMood,
+  })
+
+  const zai = await getZai()
+  const completion = await zai.chat.completions.create({
+    messages: [
+      {
+        role: 'assistant',
+        content:
+          'Ты талантливый сценарист сатирических скетчей. Всегда отвечаешь только валидным JSON, без markdown и лишнего текста.',
+      },
+      { role: 'user', content: prompt },
+    ],
+    thinking: { type: 'disabled' },
+  })
+
+  const raw = completion.choices[0]?.message?.content?.trim() ?? ''
+  // Очистка от возможного markdown-обёртывания
+  const cleaned = raw
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```\s*$/i, '')
+    .trim()
+
+  let parsed: GeneratedEvent
+  try {
+    parsed = JSON.parse(cleaned)
+  } catch (e) {
+    // Попытка вытащить JSON из текста
+    const match = cleaned.match(/\{[\s\S]*\}/)
+    if (!match) throw new Error('LLM не вернула валидный JSON: ' + cleaned.slice(0, 200))
+    parsed = JSON.parse(match[0])
+  }
+
+  // Валидация и нормализация
+  if (!parsed.title || !parsed.content) {
+    throw new Error('LLM вернула неполные данные')
+  }
+  if (!Array.isArray(parsed.participantSlugs)) parsed.participantSlugs = []
+  if (!Array.isArray(parsed.effects)) parsed.effects = []
+  if (typeof parsed.intensity !== 'number') parsed.intensity = 50
+  parsed.intensity = Math.max(5, Math.min(95, Math.round(parsed.intensity)))
+  if (!MOODS.includes(parsed.mood)) parsed.mood = 'бытовой'
+
+  const validSlugs = new Set(characters.map((c) => c.slug))
+  parsed.participantSlugs = parsed.participantSlugs.filter((s: string) => validSlugs.has(s))
+  if (parsed.participantSlugs.length === 0) {
+    // если LLM не дала валидных — берём 2 случайных
+    const sample = [...validSlugs].sort(() => Math.random() - 0.5).slice(0, 2)
+    parsed.participantSlugs = sample
+  }
+  parsed.effects = parsed.effects
+    .filter((e: { slug: string }) => validSlugs.has(e.slug))
+    .map((e: { slug: string; moodDelta?: number; reputationDelta?: number }) => ({
+      slug: e.slug,
+      moodDelta: Math.max(-15, Math.min(15, Number(e.moodDelta) || 0)),
+      reputationDelta: Math.max(-15, Math.min(15, Number(e.reputationDelta) || 0)),
+    }))
+
+  return parsed
+}
+
+// Сохранение сгенерированного события в БД + обновление персонажей и tension
+export async function persistEvent(ev: GeneratedEvent, locationSlug?: string | null) {
+  const gameState = await db.gameState.findUnique({ where: { id: 'singleton' } })
+  if (!gameState) throw new Error('Game state not initialized')
+
+  const location = locationSlug ? await db.location.findUnique({ where: { slug: locationSlug } }) : null
+
+  // Сохраняем событие
+  const event = await db.event.create({
+    data: {
+      day: gameState.day,
+      title: ev.title,
+      content: ev.content,
+      mood: ev.mood,
+      intensity: ev.intensity,
+      participantSlugs: JSON.stringify(ev.participantSlugs),
+      locationId: location?.id ?? null,
+    },
+  })
+
+  // Применяем эффекты к персонажам
+  for (const eff of ev.effects) {
+    const ch = await db.character.findUnique({ where: { slug: eff.slug } })
+    if (!ch) continue
+    await db.character.update({
+      where: { slug: eff.slug },
+      data: {
+        mood: Math.max(0, Math.min(100, ch.mood + eff.moodDelta)),
+        reputation: Math.max(0, Math.min(100, ch.reputation + eff.reputationDelta)),
+      },
+    })
+  }
+
+  // Обновляем градус напряжения: скандалы повышают, бытовые — умеренно
+  const tensionBoost = ev.mood === 'скандал' ? 8 : ev.mood === 'криминал' ? 10 : ev.mood === 'мистика' ? 3 : 4
+  const newTension = Math.max(0, Math.min(100, gameState.tension + Math.round(ev.intensity / 12) + tensionBoost))
+
+  await db.gameState.update({
+    where: { id: 'singleton' },
+    data: {
+      tension: newTension,
+      scandals: { increment: 1 },
+    },
+  })
+
+  return { event, newTension }
+}

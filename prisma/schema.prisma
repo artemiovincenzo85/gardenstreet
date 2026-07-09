@@ -1,0 +1,70 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Игровое состояние (singleton — одна запись)
+model GameState {
+  id           String   @id @default("singleton")
+  day          Int      @default(1)
+  tension      Int      @default(20) // градус напряжения на улице 0-100
+  scandals     Int      @default(0) // всего скандалов
+  updatedAt    DateTime @updatedAt
+}
+
+// Персонаж улицы Гарден-стрит
+model Character {
+  id          String   @id @default(cuid())
+  slug        String   @unique // valera, valentina, ...
+  name        String
+  role        String // "Алкаш", "Управляющий базой", ...
+  homeId      String? // где живёт
+  home        Location? @relation("CharHome", fields: [homeId], references: [id])
+  workId      String? // где работает (если применимо)
+  work        Location? @relation("CharWork", fields: [workId], references: [id])
+  description String // каноничное описание
+  avatar      String // emoji-аватар
+  portrait    String? // путь к картинке /characters/xxx.png
+  catchphrase String? // коронная фраза
+  traits      String // JSON-строка с чертами характера
+  mood        Int      @default(50) // настроение 0-100
+  reputation  Int      @default(50) // репутация на улице 0-100
+  color       String @default("#8b6f47") // фирменный цвет для UI
+  createdAt   DateTime @default(now())
+}
+
+// Локация на улице
+model Location {
+  id          String   @id @default(cuid())
+  slug        String   @unique // dom-valery, villa-tvarina, ...
+  name        String
+  type        String // "дом", "база отдыха", "ферма"
+  description String
+  posX        Int // позиция на карте в процентах 0-100
+  posY        Int
+  emoji       String // иконка-эмодзи
+  residents   Character[] @relation("CharHome")
+  workers     Character[] @relation("CharWork")
+  events      Event[]
+}
+
+// Событие / скандал в хронике улицы
+model Event {
+  id           String   @id @default(cuid())
+  day          Int // день игры
+  title        String
+  content      String // описание события (юмористическое)
+  mood         String // тип: "скандал", "бытовой", "романтический", "криминал", "мистика"
+  intensity    Int      @default(50) // градус 0-100
+  participantSlugs String // JSON-строка с массивом slug'ов участников
+  locationId   String?
+  location     Location? @relation(fields: [locationId], references: [id])
+  createdAt    DateTime @default(now())
+}
