@@ -23,7 +23,7 @@
 - **z-ai-web-dev-sdk** — LLM для генерации скандалов и сплетен
 - **z-ai CLI** — генерация портретов персонажей
 
-## 🚀 Запуск
+## 🚀 Запуск (локальная разработка)
 
 ```bash
 # 1. Установить зависимости
@@ -40,13 +40,58 @@ bun run dev
 
 ### Переменные окружения
 
-Создайте `.env` (уже в `.gitignore`):
+Создайте `.env` (см. `.env.example`):
 
 ```env
-DATABASE_URL=file:/путь/к/проекту/db/custom.db
+DATABASE_URL=file:./db/custom.db
 ```
 
-API-ключи `z-ai-web-dev-sdk` настраиваются автоматически в sandbox-окружении. Для своего сервера получите ключ у Z.ai.
+## ☁️ Деплой на Vercel
+
+**Важно:** SQLite (файл) НЕ работает на Vercel — serverless-функции имеют read-only файловую систему. Используйте **Turso** (serverless SQLite, бесплатно).
+
+### Шаг 1. Создайте базу Turso
+
+```bash
+# Установите Turso CLI
+curl -sSfL https://get.tur.so/install.sh | bash
+
+# Зарегистрируйтесь
+turso auth signup
+
+# Создайте базу
+turso db create garden-street
+
+# Получите URL и токен
+turso db show garden-street --url      # → libsql://garden-street-...turso.io
+turso db tokens create garden-street   # → eyJhbGciOi...
+```
+
+### Шаг 2. Примените схему к Turso
+
+```bash
+DATABASE_URL=libsql://garden-street-...turso.io \
+DATABASE_AUTH_TOKEN=eyJhbGciOi... \
+bun run db:push
+```
+
+### Шаг 3. Задеплойте на Vercel
+
+1. Зайдите на [vercel.com/new](https://vercel.com/new)
+2. Импортируйте ваш GitHub-репозиторий
+3. В **Environment Variables** добавьте:
+   - `DATABASE_URL` = `libsql://garden-street-...turso.io`
+   - `DATABASE_AUTH_TOKEN` = `eyJhbGciOi...`
+4. Нажмите **Deploy**
+
+### Шаг 4. Готово!
+
+Vercel автоматически:
+- Запустит `bun install` (срабатывает `postinstall: prisma generate`)
+- Запустит `next build`
+- Задеплоит API routes как serverless-функции
+
+> API-ключи `z-ai-web-dev-sdk` настраиваются автоматически в sandbox-окружении Z.ai. Для своего Vercel-проекта получите ключ у Z.ai и добавьте его в переменные окружения.
 
 ## 📁 Структура
 
