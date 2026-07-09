@@ -16,6 +16,7 @@ model GameState {
   day          Int      @default(1)
   tension      Int      @default(20) // градус напряжения на улице 0-100
   scandals     Int      @default(0) // всего скандалов
+  weather      String   @default("sun") // погода: sun/cloud/rain/snow/storm/heat
   updatedAt    DateTime @updatedAt
 }
 

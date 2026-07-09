@@ -23,6 +23,7 @@ export async function GET() {
     day: state?.day ?? 1,
     tension: state?.tension ?? 0,
     scandals: state?.scandals ?? 0,
+    weather: state?.weather ?? 'sun',
     totalEvents,
     todayEvents,
     avgMood,

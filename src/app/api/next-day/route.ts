@@ -1,22 +1,32 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { ensureSeedData } from '@/lib/seed'
+import { randomWeather, WEATHER_META, type WeatherCode } from '@/lib/weather'
 
-// Переход на следующий день: день++, лёгкий спад напряжения, небольшие изменения настроения
+// Переход на следующий день: день++, новая погода, лёгкий спад напряжения, дрейф настроения
 export async function POST() {
   await ensureSeedData()
   const state = await db.gameState.findUnique({ where: { id: 'singleton' } })
   if (!state) return NextResponse.json({ error: 'no state' }, { status: 500 })
 
-  // Ночью напряжение слегка спадает
-  const newTension = Math.max(0, state.tension - Math.round(5 + Math.random() * 8))
+  // Новая погода (не такая как вчера в 60% случаев)
+  const prevWeather = state.weather as WeatherCode
+  let newWeather = randomWeather()
+  if (newWeather === prevWeather && Math.random() < 0.6) {
+    newWeather = randomWeather()
+  }
+  const wmeta = WEATHER_META[newWeather]
 
-  // Настроение персонажей слегка дрейфит к 50 (равновесие)
+  // Ночью напряжение слегка спадает, но погода может поднять
+  const baseDrop = Math.round(5 + Math.random() * 8)
+  const newTension = Math.max(0, Math.min(100, state.tension - baseDrop + wmeta.tensionMod))
+
+  // Настроение персонажей слегка дрейфит к 50 (равновесие) + влияние погоды
   const chars = await db.character.findMany()
   for (const c of chars) {
-    const drift = Math.round((50 - c.mood) * 0.15) // притяжение к середине
+    const drift = Math.round((50 - c.mood) * 0.15)
     const noise = Math.round((Math.random() - 0.5) * 8)
-    const newMood = Math.max(0, Math.min(100, c.mood + drift + noise))
+    const newMood = Math.max(0, Math.min(100, c.mood + drift + noise + wmeta.moodMod))
     if (newMood !== c.mood) {
       await db.character.update({ where: { id: c.id }, data: { mood: newMood } })
     }
@@ -27,12 +37,15 @@ export async function POST() {
     data: {
       day: state.day + 1,
       tension: newTension,
+      weather: newWeather,
     },
   })
 
   return NextResponse.json({
     day: state.day + 1,
     tension: newTension,
-    message: `Настал день ${state.day + 1}. Улица Гарден-стрит проснулась. Кто-то с бодуна, кто-то с похмелья, а кто-то — с новыми силами для скандала.`,
+    weather: newWeather,
+    weatherDesc: wmeta.desc,
+    message: `Настал день ${state.day + 1}. ${wmeta.emoji} ${wmeta.label}. ${wmeta.desc}`,
   })
 }

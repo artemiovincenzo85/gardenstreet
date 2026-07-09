@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button'
 import { useGame } from '@/lib/store'
 import { TensionMeter } from './TensionMeter'
 import { ScandalButton } from './ScandalButton'
-import { Sun, RotateCw, Beer, Loader2 } from 'lucide-react'
+import { WeatherBadge } from './WeatherBadge'
+import { Sun, RotateCw, Loader2 } from 'lucide-react'
 
 export function GameHeader() {
   const state = useGame((s) => s.state)
@@ -34,20 +35,22 @@ export function GameHeader() {
           </div>
         </div>
 
-        {/* Градус напряжения */}
+        {/* Погода + градус напряжения (десктоп) */}
         {state && (
-          <div className="hidden md:block">
+          <div className="hidden md:flex items-center gap-3">
+            <WeatherBadge weather={state.weather} />
             <TensionMeter value={state.tension} day={state.day} />
           </div>
         )}
 
         {/* Кнопки действий */}
         <div className="ml-auto flex items-center gap-2">
-          {/* Мобильный градус-индикатор */}
+          {/* Мобильный индикатор: погода + день + градус */}
           {state && (
             <div className="md:hidden flex items-center gap-1 rounded-full px-2 py-1 text-xs font-bold"
               style={{ backgroundColor: 'rgba(58,46,31,0.08)', color: 'var(--garden-ink)' }}>
-              <span>День {state.day}</span>
+              <span>{weatherEmoji(state.weather)}</span>
+              <span>Д{state.day}</span>
               <span style={{ color: 'var(--garden-rust)' }}>·</span>
               <span>{state.tension}🔥</span>
             </div>
@@ -84,7 +87,7 @@ export function GameHeader() {
         </div>
       </div>
 
-      {/* Нижняя полоска с градусом для десктопа уже выше; для мобилки — отдельная строка */}
+      {/* Нижняя полоска с градусом для мобилки */}
       {state && (
         <div className="block md:hidden border-t px-3 py-1.5" style={{ borderColor: 'rgba(58,46,31,0.1)' }}>
           <TensionMeter value={state.tension} day={state.day} />
@@ -92,4 +95,11 @@ export function GameHeader() {
       )}
     </header>
   )
+}
+
+function weatherEmoji(weather: string): string {
+  const map: Record<string, string> = {
+    sun: '☀️', cloud: '☁️', rain: '🌧️', snow: '❄️', storm: '⛈️', heat: '🥵',
+  }
+  return map[weather] ?? '☀️'
 }

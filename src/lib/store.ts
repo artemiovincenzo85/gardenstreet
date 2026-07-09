@@ -5,16 +5,47 @@ import type { Character, EventItem, GameState } from './types'
 
 type FetchState = 'idle' | 'loading' | 'ready' | 'error'
 
+type GossipResult = {
+  gossip: string
+  victims: Array<{ slug: string; name: string; avatar: string; color: string; portrait: string | null }>
+  day: number
+}
+
+type StatsRanking = {
+  slug: string
+  name: string
+  role: string
+  avatar: string
+  portrait: string | null
+  color: string
+  scandals: number
+  avgIntensity: number
+  maxIntensity: number
+  topMood: string | null
+  mood: number
+  reputation: number
+}
+
+type StatsResult = {
+  ranking: StatsRanking[]
+  totalScandals: number
+  avgTension: number
+  topScandals: StatsRanking[]
+}
+
 type GameStore = {
   // данные
   state: GameState | null
   characters: Character[]
   events: EventItem[]
+  gossip: GossipResult | null
+  stats: StatsResult | null
   // UI
   selectedCharSlug: string | null
   selectedLocationSlug: string | null
   isGenerating: boolean
   isAdvancingDay: boolean
+  isFetchingGossip: boolean
   fetchState: FetchState
   lastError: string | null
   // последние изменения настроений (для подсветки)
@@ -25,7 +56,9 @@ type GameStore = {
   refreshState: () => Promise<void>
   refreshCharacters: () => Promise<void>
   refreshEvents: () => Promise<void>
+  refreshStats: () => Promise<void>
   generateScandal: (opts?: { locationSlug?: string; focusMood?: string; participantSlugs?: string[] }) => Promise<boolean>
+  fetchGossip: () => Promise<boolean>
   nextDay: () => Promise<boolean>
   resetGame: () => Promise<boolean>
   selectChar: (slug: string | null) => void
@@ -41,16 +74,21 @@ const API = {
   nextDay: '/api/next-day',
   generate: '/api/generate-event',
   seed: '/api/seed',
+  gossip: '/api/gossip',
+  stats: '/api/stats',
 }
 
 export const useGame = create<GameStore>((set, get) => ({
   state: null,
   characters: [],
   events: [],
+  gossip: null,
+  stats: null,
   selectedCharSlug: null,
   selectedLocationSlug: null,
   isGenerating: false,
   isAdvancingDay: false,
+  isFetchingGossip: false,
   fetchState: 'idle',
   lastError: null,
   moodFlashes: {},
@@ -58,15 +96,17 @@ export const useGame = create<GameStore>((set, get) => ({
   init: async () => {
     set({ fetchState: 'loading', lastError: null })
     try {
-      const [stateRes, charsRes, eventsRes] = await Promise.all([
+      const [stateRes, charsRes, eventsRes, statsRes] = await Promise.all([
         fetch(API.state).then((r) => r.json()),
         fetch(API.characters).then((r) => r.json()),
         fetch(API.events).then((r) => r.json()),
+        fetch(API.stats).then((r) => r.json()),
       ])
       set({
         state: stateRes,
         characters: charsRes,
         events: eventsRes,
+        stats: statsRes,
         fetchState: 'ready',
       })
     } catch (e) {
@@ -101,6 +141,35 @@ export const useGame = create<GameStore>((set, get) => ({
     }
   },
 
+  refreshStats: async () => {
+    try {
+      const s = await fetch(API.stats).then((r) => r.json())
+      set({ stats: s })
+    } catch {
+      /* noop */
+    }
+  },
+
+  fetchGossip: async () => {
+    set({ isFetchingGossip: true, lastError: null })
+    try {
+      const res = await fetch(API.gossip, { method: 'POST' })
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: 'request failed' }))
+        throw new Error(err.error || `HTTP ${res.status}`)
+      }
+      const data = await res.json()
+      set({ gossip: data, isFetchingGossip: false })
+      return true
+    } catch (e) {
+      set({
+        isFetchingGossip: false,
+        lastError: e instanceof Error ? e.message : 'gossip error',
+      })
+      return false
+    }
+  },
+
   generateScandal: async (opts) => {
     set({ isGenerating: true, lastError: null })
     try {
@@ -125,7 +194,12 @@ export const useGame = create<GameStore>((set, get) => ({
       }
       set({ moodFlashes: flashes })
       // обновляем всё
-      await Promise.all([get().refreshState(), get().refreshCharacters(), get().refreshEvents()])
+      await Promise.all([
+        get().refreshState(),
+        get().refreshCharacters(),
+        get().refreshEvents(),
+        get().refreshStats(),
+      ])
       set({ isGenerating: false })
       return true
     } catch (e) {
@@ -141,7 +215,14 @@ export const useGame = create<GameStore>((set, get) => ({
     set({ isAdvancingDay: true, lastError: null })
     try {
       await fetch(API.nextDay, { method: 'POST' })
-      await Promise.all([get().refreshState(), get().refreshCharacters(), get().refreshEvents()])
+      await Promise.all([
+        get().refreshState(),
+        get().refreshCharacters(),
+        get().refreshEvents(),
+        get().refreshStats(),
+      ])
+      // Сбрасываем устаревшую сплетню при смене дня
+      set({ gossip: null })
       set({ isAdvancingDay: false })
       return true
     } catch (e) {
@@ -157,6 +238,7 @@ export const useGame = create<GameStore>((set, get) => ({
     try {
       await fetch(API.seed, { method: 'POST' })
       await get().init()
+      set({ gossip: null })
       return true
     } catch {
       return false

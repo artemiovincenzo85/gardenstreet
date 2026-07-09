@@ -10,6 +10,8 @@ import { CharactersBar } from '@/components/garden/CharactersBar'
 import { EventFeed } from '@/components/garden/EventFeed'
 import { CharacterSheet } from '@/components/garden/CharacterSheet'
 import { LocationSheet } from '@/components/garden/LocationSheet'
+import { GossipCard } from '@/components/garden/GossipCard'
+import { StatsBlock } from '@/components/garden/StatsBlock'
 import { useToast } from '@/hooks/use-toast'
 import { Info, Flame } from 'lucide-react'
 
@@ -79,6 +81,10 @@ export default function Home() {
           <div className="flex flex-col gap-4">
             <StreetMap />
             <CharactersBar />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <GossipCard />
+              <StatsBlock />
+            </div>
             <InstructionsCard />
           </div>
 

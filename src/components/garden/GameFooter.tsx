@@ -28,6 +28,8 @@ export function GameFooter() {
             <>
               <span>📅 День {state.day}</span>
               <span>·</span>
+              <span>{weatherEmoji(state.weather)} {weatherLabel(state.weather)}</span>
+              <span>·</span>
               <span>🔥 {state.tension}/100</span>
               <span>·</span>
               <span>🎭 {state.scandals} скандалов</span>
@@ -39,4 +41,18 @@ export function GameFooter() {
       </div>
     </footer>
   )
+}
+
+function weatherEmoji(weather: string): string {
+  const map: Record<string, string> = {
+    sun: '☀️', cloud: '☁️', rain: '🌧️', snow: '❄️', storm: '⛈️', heat: '🥵',
+  }
+  return map[weather] ?? '☀️'
+}
+
+function weatherLabel(weather: string): string {
+  const map: Record<string, string> = {
+    sun: 'Солнцепёк', cloud: 'Пасмурно', rain: 'Дождь', snow: 'Снег', storm: 'Гроза', heat: 'Жара',
+  }
+  return map[weather] ?? 'Ясно'
 }

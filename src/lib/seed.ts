@@ -324,6 +324,7 @@ export async function ensureSeedData() {
           day: 1,
           tension: 25,
           scandals: 0,
+          weather: 'sun',
         },
       })
 

@@ -168,13 +168,21 @@ function ResidentChip({ c }: { c: LocDetail['residents'][number] }) {
   const selectChar = useGame((s) => s.selectChar)
   const selectLocation = useGame((s) => s.selectLocation)
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       onClick={() => {
         selectLocation(null)
         selectChar(c.slug)
       }}
-      className="flex w-full items-center gap-2 rounded-lg border p-2 text-left transition-colors hover:bg-black/5"
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          selectLocation(null)
+          selectChar(c.slug)
+        }
+      }}
+      className="flex w-full cursor-pointer items-center gap-2 rounded-lg border p-2 text-left transition-colors hover:bg-black/5"
       style={{ borderColor: 'rgba(58,46,31,0.12)' }}
     >
       <CharacterAvatar
@@ -192,7 +200,7 @@ function ResidentChip({ c }: { c: LocDetail['residents'][number] }) {
           {c.mood}🧠 · {c.reputation ?? '?'}★
         </div>
       </div>
-    </button>
+    </div>
   )
 }
 

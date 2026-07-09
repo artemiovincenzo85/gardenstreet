@@ -147,7 +147,10 @@ export function CharacterSheet() {
                 )}
 
                 {/* Кнопка: сделать главным героем скандала */}
-                <ScandalAction charSlug={char.slug} charName={char.name} />
+                <ScandalAction charSlug={char.slug} charName={char.name} charRole={char.role} />
+
+                {/* Пасхалка: Валера орёт ПРОСТИТУТКА */}
+                {char.slug === 'valera' && <ValeraScreamButton />}
               </div>
             </SheetDescription>
           </>
@@ -181,10 +184,11 @@ function Stat({ icon, label, value, color }: { icon: React.ReactNode; label: str
   )
 }
 
-function ScandalAction({ charSlug, charName }: { charSlug: string; charName: string }) {
+function ScandalAction({ charSlug, charName, charRole }: { charSlug: string; charName: string; charRole: string }) {
   const generateScandal = useGame((s) => s.generateScandal)
   const isGenerating = useGame((s) => s.isGenerating)
   const close = () => useGame.getState().selectChar(null)
+  const firstName = charName.split(' ')[0]
 
   return (
     <Button
@@ -200,7 +204,37 @@ function ScandalAction({ charSlug, charName }: { charSlug: string; charName: str
         border: 'none',
       }}
     >
-      🔥 Впутать {charName.split(' ')[0]} в скандал
+      🔥 Впутать {firstName} в скандал
+    </Button>
+  )
+}
+
+// Пасхалка: Валера орёт «ПРОСТИТУТКА!» — каноничный мгновенный скандал с фокусом на скандал
+function ValeraScreamButton() {
+  const generateScandal = useGame((s) => s.generateScandal)
+  const isGenerating = useGame((s) => s.isGenerating)
+  const close = () => useGame.getState().selectChar(null)
+
+  return (
+    <Button
+      disabled={isGenerating}
+      onClick={async () => {
+        close()
+        await generateScandal({
+          participantSlugs: ['valera'],
+          focusMood: 'скандал',
+        })
+      }}
+      variant="outline"
+      className="w-full gap-2 scandal-pulse"
+      style={{
+        borderColor: 'var(--garden-rust)',
+        color: 'var(--garden-rust)',
+        fontWeight: 700,
+      }}
+      title="Каноничный крик Валеры в воздух или на гостей базы"
+    >
+      🔊 Валера орёт «ПРОСТИТУТКА!»
     </Button>
   )
 }

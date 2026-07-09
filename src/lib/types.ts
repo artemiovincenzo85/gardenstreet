@@ -50,6 +50,7 @@ export type GameState = {
   day: number
   tension: number
   scandals: number
+  weather: string
   totalEvents: number
   todayEvents: number
   avgMood: number
