@@ -79,19 +79,22 @@ bun run db:push
 
 1. Зайдите на [vercel.com/new](https://vercel.com/new)
 2. Импортируйте ваш GitHub-репозиторий
-3. В **Environment Variables** добавьте:
-   - `DATABASE_URL` = `libsql://garden-street-...turso.io`
-   - `DATABASE_AUTH_TOKEN` = `eyJhbGciOi...`
-4. Нажмите **Deploy**
+3. В **Environment Variables** добавьте **3 переменные**:
 
-### Шаг 4. Готово!
+   | Name | Value |
+   |------|-------|
+   | `DATABASE_URL` | `libsql://garden-street-...turso.io` |
+   | `DATABASE_AUTH_TOKEN` | `eyJhbGciOi...` (токен Turso) |
+   | `ZAI_API_KEY` | ваш ключ Z.ai (для генерации скандалов/сплетен) |
+
+   > ⚠️ Без `ZAI_API_KEY` приложение **запустится и будет работать** (карта, персонажи, хроника), но генерация скандалов и сплетен будет выдавать заготовленные сценарии вместо ИИ-генерации. Получить ключ: [z.ai](https://z.ai)
+
+4. Нажмите **Deploy** 🚀
 
 Vercel автоматически:
-- Запустит `bun install` (срабатывает `postinstall: prisma generate`)
-- Запустит `next build`
+- Запустит `bun install` (сработает `postinstall: prisma generate`)
+- Запустит `prisma generate && next build`
 - Задеплоит API routes как serverless-функции
-
-> API-ключи `z-ai-web-dev-sdk` настраиваются автоматически в sandbox-окружении Z.ai. Для своего Vercel-проекта получите ключ у Z.ai и добавьте его в переменные окружения.
 
 ## 📁 Структура
 

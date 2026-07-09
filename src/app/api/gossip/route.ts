@@ -1,18 +1,11 @@
-import ZAI from 'z-ai-web-dev-sdk'
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { ensureSeedData } from '@/lib/seed'
 import { WEATHER_META, type WeatherCode } from '@/lib/weather'
 import { fixNames } from '@/lib/names'
+import { getZai } from '@/lib/zai-instance'
 
-// Кэш SDK
-let zaiInstance: Awaited<ReturnType<typeof ZAI.create>> | null = null
-async function getZai() {
-  if (!zaiInstance) zaiInstance = await ZAI.create()
-  return zaiInstance
-}
-
-// «Слух от Ольги Швыревой» — короткая колоритная сплетня про случайного жителя
+// «Слух от Ольги молочницы» — короткая колоритная сплетня про случайного жителя
 export async function POST() {
   await ensureSeedData()
   try {
@@ -46,6 +39,21 @@ export async function POST() {
 Ответь СТРОГО одним предложением сплетни, без кавычек и без JSON.`
 
     const zai = await getZai()
+    if (!zai) {
+      // LLM недоступен — резервная сплетня
+      const fallbackGossips = [
+        'А я те говорю, красотка Оля опять цветочки поливает ночью — нечистая, точно говорю!',
+        'Ну чисто, Бубырь Михаила на сыр развёл, а Анатолий себе процент содрал, мало того!',
+        'Мало того, Вика опять кашляет так, что гости разбегаются, а Ника краснеет за мать, иродка!',
+        'Слыхали? Приправа у Швыревой творог тырит, а Иван и не видит — на ферме с Зинаидой!',
+      ]
+      const gossip = fallbackGossips[Math.floor(Math.random() * fallbackGossips.length)]
+      return NextResponse.json({
+        gossip,
+        victims: victims.map((v) => ({ slug: v.slug, name: v.name, avatar: v.avatar, color: v.color, portrait: v.portrait })),
+        day: state?.day ?? 1,
+      })
+    }
     const completion = await zai.chat.completions.create({
       messages: [
         {

@@ -1,6 +1,7 @@
 import ZAI from 'z-ai-web-dev-sdk'
 import { db } from './db'
 import { fixNames } from './names'
+import { getZai } from './zai-instance'
 
 export type GeneratedEvent = {
   title: string
@@ -13,12 +14,27 @@ export type GeneratedEvent = {
 
 const MOODS = ['скандал', 'бытовой', 'романтический', 'криминал', 'мистика', 'семейный']
 
-// Кэшируем инстанс SDK
-let zaiInstance: Awaited<ReturnType<typeof ZAI.create>> | null = null
-async function getZai() {
-  if (!zaiInstance) zaiInstance = await ZAI.create()
-  return zaiInstance
-}
+// Резервные сценарии (если LLM недоступен на Vercel без ключа)
+const FALLBACK_EVENTS = [
+  {
+    title: 'Очередной скандал на Гарден-стрит',
+    content: 'Валера опять заорал «проститутка!» на весь квартал. Валентина пырнула вилкой в его сторону, а красотка Оля лишь вздохнула, поливая цветочки. Приправа хихикнул и попросил сотку за подробности.',
+    mood: 'скандал',
+    intensity: 60,
+  },
+  {
+    title: 'Сырный инцидент',
+    content: 'Ольга молочница привезла свежий сыр на базу, но Бубырь «случайно» наступил на головку. Анатолий тут же включил счётчик «элитного ущерба». Михаил ахнул: «Это же импорт!» — хотя это был обычный домашний.',
+    mood: 'криминал',
+    intensity: 55,
+  },
+  {
+    title: 'Кашель Вики сорвал заселение',
+    content: 'Вика закашляла так, что гости с чемоданами попятились. Ника покраснела и стала извиняться за мать. Анатолий шепнул Михаилу: «Это элитный курортный спа-звук, доплата 500 рублей».',
+    mood: 'бытовой',
+    intensity: 40,
+  },
+]
 
 function buildPrompt(params: {
   day: number
@@ -142,6 +158,24 @@ export async function generateScandalEvent(opts: {
   })
 
   const zai = await getZai()
+  if (!zai) {
+    // LLM недоступен (нет ключа на Vercel) — возвращаем резервный сценарий
+    const fallback = FALLBACK_EVENTS[Math.floor(Math.random() * FALLBACK_EVENTS.length)]
+    const validSlugs = characters.map((c) => c.slug)
+    const sampleSlugs = [...validSlugs].sort(() => Math.random() - 0.5).slice(0, opts.megaScandal ? 5 : 2)
+    return {
+      title: fallback.title,
+      content: fallback.content,
+      mood: opts.focusMood && MOODS.includes(opts.focusMood) ? opts.focusMood : fallback.mood,
+      intensity: opts.megaScandal ? 85 : fallback.intensity,
+      participantSlugs: sampleSlugs,
+      effects: sampleSlugs.map((slug) => ({
+        slug,
+        moodDelta: Math.floor(Math.random() * 21) - 10,
+        reputationDelta: Math.floor(Math.random() * 11) - 5,
+      })),
+    }
+  }
   const completion = await zai.chat.completions.create({
     messages: [
       {
