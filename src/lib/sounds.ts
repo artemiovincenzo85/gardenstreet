@@ -203,3 +203,225 @@ export function setMuted(m: boolean) {
 export function isMuted() {
   return muted
 }
+
+// ===== Персональные смешные звуки персонажей =====
+// Каждый персонаж при клике издаёт свой коронный звук.
+
+export function sfxChar(slug: string) {
+  const c = getCtx()
+  if (!c || muted) return
+  const now = c.currentTime
+
+  switch (slug) {
+    case 'valera': {
+      // «ПРОСТИТУУУТКА!» — искажённый нисходящий крик
+      const osc = c.createOscillator()
+      const g = c.createGain()
+      osc.type = 'sawtooth'
+      osc.frequency.setValueAtTime(380, now)
+      osc.frequency.exponentialRampToValueAtTime(180, now + 0.5)
+      g.gain.setValueAtTime(0.25, now)
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.55)
+      osc.connect(g)
+      g.connect(c.destination)
+      osc.start(now)
+      osc.stop(now + 0.6)
+      break
+    }
+    case 'valentina': {
+      // Ворчливый низкий голос «ирод»
+      playTones([
+        { freq: 160, start: 0, dur: 0.18, type: 'sawtooth', gain: 0.5 },
+        { freq: 140, start: 0.15, dur: 0.2, type: 'sawtooth', gain: 0.4 },
+      ], 0.14)
+      break
+    }
+    case 'mikhail': {
+      // Самодовольный хмык «бизнес-гений»
+      playTones([
+        { freq: 280, start: 0, dur: 0.08, type: 'sine', gain: 0.5 },
+        { freq: 320, start: 0.08, dur: 0.1, type: 'sine', gain: 0.4 },
+      ], 0.16)
+      break
+    }
+    case 'anatoly': {
+      // Хитрое хмыканье «канает»
+      playTones([
+        { freq: 240, start: 0, dur: 0.06, type: 'triangle', gain: 0.5 },
+        { freq: 300, start: 0.06, dur: 0.08, type: 'triangle', gain: 0.4 },
+        { freq: 360, start: 0.14, dur: 0.06, type: 'triangle', gain: 0.3 },
+      ], 0.14)
+      break
+    }
+    case 'vika': {
+      // Кашель — два коротких bursts шума
+      playNoise(0.12, 0, 0.18, 700)
+      playNoise(0.1, 0.15, 0.15, 600)
+      break
+    }
+    case 'olya': {
+      // Таинственный перезвон (ведьма) — высокие тоны
+      playTones([
+        { freq: 880, start: 0, dur: 0.15, type: 'sine', gain: 0.4 },
+        { freq: 1100, start: 0.12, dur: 0.15, type: 'sine', gain: 0.35 },
+        { freq: 1320, start: 0.24, dur: 0.2, type: 'sine', gain: 0.3 },
+      ], 0.12)
+      break
+    }
+    case 'yaroslav': {
+      // Подростковый вздох «мам, ну...»
+      playTones([
+        { freq: 220, start: 0, dur: 0.12, type: 'sine', gain: 0.4 },
+        { freq: 180, start: 0.1, dur: 0.18, type: 'sine', gain: 0.35 },
+      ], 0.1)
+      break
+    }
+    case 'olga-shvyreva': {
+      // Болтовня — быстрая трель тонов (сплетница)
+      playTones([
+        { freq: 400, start: 0, dur: 0.05, type: 'square', gain: 0.3 },
+        { freq: 450, start: 0.05, dur: 0.05, type: 'square', gain: 0.3 },
+        { freq: 420, start: 0.1, dur: 0.05, type: 'square', gain: 0.3 },
+        { freq: 480, start: 0.15, dur: 0.06, type: 'square', gain: 0.3 },
+        { freq: 440, start: 0.21, dur: 0.06, type: 'square', gain: 0.3 },
+      ], 0.1)
+      break
+    }
+    case 'ivan-shvyrev': {
+      // Ревнивое ворчание «ты кому сыр продаёшь»
+      playTones([
+        { freq: 130, start: 0, dur: 0.2, type: 'sawtooth', gain: 0.5 },
+        { freq: 120, start: 0.18, dur: 0.25, type: 'sawtooth', gain: 0.45 },
+      ], 0.16)
+      break
+    }
+    case 'nika': {
+      // Смущённое «ой»
+      playTones([
+        { freq: 500, start: 0, dur: 0.08, type: 'sine', gain: 0.4 },
+        { freq: 460, start: 0.07, dur: 0.12, type: 'sine', gain: 0.35 },
+      ], 0.12)
+      break
+    }
+    case 'priprava': {
+      // Безумный хихик — хаотичные высокие тоны
+      playTones([
+        { freq: 700, start: 0, dur: 0.06, type: 'square', gain: 0.35 },
+        { freq: 900, start: 0.06, dur: 0.06, type: 'square', gain: 0.35 },
+        { freq: 750, start: 0.12, dur: 0.06, type: 'square', gain: 0.35 },
+        { freq: 950, start: 0.18, dur: 0.06, type: 'square', gain: 0.35 },
+        { freq: 800, start: 0.24, dur: 0.08, type: 'square', gain: 0.3 },
+      ], 0.12)
+      break
+    }
+    case 'bubyir': {
+      // Блатной «ну шо, фраера» — низкий с вибрато
+      const osc = c.createOscillator()
+      const g = c.createGain()
+      osc.type = 'square'
+      osc.frequency.setValueAtTime(110, now)
+      // вибрато
+      const lfo = c.createOscillator()
+      const lfoGain = c.createGain()
+      lfo.frequency.value = 8
+      lfoGain.gain.value = 6
+      lfo.connect(lfoGain)
+      lfoGain.connect(osc.frequency)
+      g.gain.setValueAtTime(0.22, now)
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.4)
+      osc.connect(g)
+      g.connect(c.destination)
+      osc.start(now)
+      osc.stop(now + 0.45)
+      lfo.start(now)
+      lfo.stop(now + 0.45)
+      break
+    }
+    default:
+      sfxClick()
+  }
+}
+
+// ===== Звуки локаций на карте =====
+export function sfxLocation(slug: string) {
+  const c = getCtx()
+  if (!c || muted) return
+  const now = c.currentTime
+
+  switch (slug) {
+    case 'dom-valery': {
+      // Бутылочный звон — звонкий тон + лёгкое эхо
+      playTones([
+        { freq: 660, start: 0, dur: 0.12, type: 'sine', gain: 0.4 },
+        { freq: 880, start: 0.08, dur: 0.15, type: 'sine', gain: 0.3 },
+        { freq: 1320, start: 0.16, dur: 0.2, type: 'sine', gain: 0.2 },
+      ], 0.12)
+      break
+    }
+    case 'villa-tvarina': {
+      // Псевдоэлитные фанфары — 3 восходящих тона
+      playTones([
+        { freq: 392, start: 0, dur: 0.1, type: 'square', gain: 0.3 },
+        { freq: 523, start: 0.1, dur: 0.1, type: 'square', gain: 0.3 },
+        { freq: 659, start: 0.2, dur: 0.2, type: 'square', gain: 0.35 },
+      ], 0.14)
+      break
+    }
+    case 'dom-oli': {
+      // Таинственный перезвон (дом ведьмы)
+      playTones([
+        { freq: 740, start: 0, dur: 0.2, type: 'sine', gain: 0.35 },
+        { freq: 988, start: 0.15, dur: 0.2, type: 'sine', gain: 0.3 },
+        { freq: 1245, start: 0.3, dur: 0.25, type: 'sine', gain: 0.25 },
+      ], 0.12)
+      break
+    }
+    case 'ferma-shvyrevyh': {
+      // Мычание коровы Зинаиды — низкий тон с глиссандо
+      const osc = c.createOscillator()
+      const g = c.createGain()
+      osc.type = 'sawtooth'
+      osc.frequency.setValueAtTime(90, now)
+      osc.frequency.linearRampToValueAtTime(75, now + 0.3)
+      osc.frequency.linearRampToValueAtTime(95, now + 0.6)
+      g.gain.setValueAtTime(0, now)
+      g.gain.linearRampToValueAtTime(0.2, now + 0.05)
+      g.gain.setValueAtTime(0.2, now + 0.5)
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.7)
+      osc.connect(g)
+      g.connect(c.destination)
+      osc.start(now)
+      osc.stop(now + 0.75)
+      break
+    }
+    case 'dom-shvyrevyh': {
+      // Звук мотора «Газелиона» — низкое гудение + треск
+      playNoise(0.3, 0, 0.1, 400)
+      playTones([
+        { freq: 80, start: 0, dur: 0.3, type: 'sawtooth', gain: 0.4 },
+        { freq: 100, start: 0.05, dur: 0.25, type: 'square', gain: 0.2 },
+      ], 0.14)
+      break
+    }
+    case 'okraina': {
+      // Зловещий шум (окраина Приправы)
+      playNoise(0.4, 0, 0.08, 500)
+      playTones([
+        { freq: 150, start: 0.1, dur: 0.2, type: 'sawtooth', gain: 0.3 },
+        { freq: 130, start: 0.2, dur: 0.25, type: 'sawtooth', gain: 0.25 },
+      ], 0.1)
+      break
+    }
+    case 'perekryostok': {
+      // Городской гул перекрёстка — смесь шума и тонов
+      playNoise(0.25, 0, 0.06, 1000)
+      playTones([
+        { freq: 330, start: 0.05, dur: 0.1, type: 'sine', gain: 0.25 },
+        { freq: 440, start: 0.12, dur: 0.1, type: 'sine', gain: 0.2 },
+      ], 0.1)
+      break
+    }
+    default:
+      sfxClick()
+  }
+}

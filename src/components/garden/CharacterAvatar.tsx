@@ -3,16 +3,17 @@
 import { motion } from 'framer-motion'
 import Image from 'next/image'
 import { cn } from '@/lib/utils'
-import { sfxClick } from '@/lib/sounds'
+import { sfxClick, sfxChar } from '@/lib/sounds'
 
 type Props = {
   name: string
   avatar: string // emoji
   portrait?: string | null
   color: string
+  slug?: string // для персонального звука персонажа
   size?: number
   mood?: number
-  onClick?: () => void
+  onClick?: (e?: React.MouseEvent) => void
   selected?: boolean
   flashDelta?: number
   className?: string
@@ -24,6 +25,7 @@ export function CharacterAvatar({
   avatar,
   portrait,
   color,
+  slug,
   size = 48,
   mood,
   onClick,
@@ -39,10 +41,12 @@ export function CharacterAvatar({
   return (
     <motion.button
       type="button"
-      onClick={() => {
+      onClick={(e) => {
         if (onClick) {
-          sfxClick()
-          onClick()
+          // Персональный звук персонажа (если есть slug), иначе обычный клик
+          if (slug) sfxChar(slug)
+          else sfxClick()
+          onClick(e)
         }
       }}
       whileHover={onClick ? { scale: 1.08, y: -2 } : undefined}

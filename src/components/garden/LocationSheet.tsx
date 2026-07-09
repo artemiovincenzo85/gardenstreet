@@ -13,6 +13,7 @@ import { useGame } from '@/lib/store'
 import { Button } from '@/components/ui/button'
 import { CharacterAvatar } from './CharacterAvatar'
 import { MoodBadge } from './MoodBadge'
+import { sfxChar } from '@/lib/sounds'
 import { Users, MapPin, Calendar } from 'lucide-react'
 
 type LocDetail = {
@@ -167,19 +168,20 @@ export function LocationSheet() {
 function ResidentChip({ c }: { c: LocDetail['residents'][number] }) {
   const selectChar = useGame((s) => s.selectChar)
   const selectLocation = useGame((s) => s.selectLocation)
+  const open = () => {
+    sfxChar(c.slug)
+    selectLocation(null)
+    selectChar(c.slug)
+  }
   return (
     <div
       role="button"
       tabIndex={0}
-      onClick={() => {
-        selectLocation(null)
-        selectChar(c.slug)
-      }}
+      onClick={open}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
-          selectLocation(null)
-          selectChar(c.slug)
+          open()
         }
       }}
       className="flex w-full cursor-pointer items-center gap-2 rounded-lg border p-2 text-left transition-colors hover:bg-black/5"

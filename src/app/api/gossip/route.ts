@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { ensureSeedData } from '@/lib/seed'
 import { WEATHER_META, type WeatherCode } from '@/lib/weather'
+import { fixNames } from '@/lib/names'
 
 // Кэш SDK
 let zaiInstance: Awaited<ReturnType<typeof ZAI.create>> | null = null
@@ -58,12 +59,8 @@ export async function POST() {
     })
 
     let gossip = completion.choices[0]?.message?.content?.trim().replace(/^["«]|["»]$/g, '') ?? ''
-    // Постобработка: убираем китайские иероглифы, «Ольга» → «Ольга Швырева», «Ола» → «Оля»
-    gossip = gossip
-      .replace(/[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/g, '')
-      .replace(/\bОла\b/g, 'Оля')
-      .replace(/Ольга(?!\s+Швырев)(?<!Ольга\s+Швырева)/g, 'Ольга Швырева')
-      .replace(/(Ольга Швырева)\s+Швырева/g, '$1')
+    // Постобработка имён: bare «Ольга» → «Ольга Швырева», «Ола» → «Оля», удаление CJK
+    gossip = fixNames(gossip)
 
     return NextResponse.json({
       gossip,

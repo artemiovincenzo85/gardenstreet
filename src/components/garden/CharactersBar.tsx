@@ -41,6 +41,7 @@ export function CharactersBar() {
                 avatar={c.avatar}
                 portrait={c.portrait}
                 color={c.color}
+                slug={c.slug}
                 mood={c.mood}
                 size={56}
                 selected={selectedSlug === c.slug}
