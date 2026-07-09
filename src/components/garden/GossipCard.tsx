@@ -34,7 +34,7 @@ export function GossipCard() {
           </div>
           <div className="leading-tight">
             <h3 className="text-sm font-bold uppercase tracking-wide" style={{ color: 'var(--garden-ink)' }}>
-              Слух от Ольги Швыревой
+              Слух от Ольги молочницы
             </h3>
             <p className="text-[10px]" style={{ color: 'var(--garden-ink-soft)' }}>
               день {day} · «а я те говорю...»
@@ -111,7 +111,7 @@ export function GossipCard() {
               className="py-2 text-center"
             >
               <p className="mb-2 text-sm" style={{ color: 'var(--garden-ink-soft)' }}>
-                Ольга Швырева пока не подслушала ничего интересного...
+                Ольга молочница пока не подслушала ничего интересного...
               </p>
               <Button
                 onClick={() => fetchGossip()}
