@@ -74,10 +74,26 @@ ${focusLine}${moodLine}
   "intensity": число от 10 до 95 (градус скандала),
   "participantSlugs": ["slug1", "slug2"],
   "effects": [
-    { "slug": "slug1", "moodDelta": -10..+10, "reputationDelta": -10..+10 }
+    { "slug": "slug1", "moodDelta": -8, "reputationDelta": 3 }
   ]
 }
-Все slug в participantSlugs и effects должны быть из списка персонажей выше. deltas — небольшие числа от -15 до +15.`
+Все slug в participantSlugs и effects должны быть из списка персонажей выше. deltas — целые числа от -15 до 15, БЕЗ знака плюс у положительных (пиши 5, а не +5).`
+}
+
+/**
+ * Санирует JSON от типичных невалидностей LLM:
+ * - "key": +5  →  "key": 5   (ведущий плюс у чисел)
+ * - trailing commas перед } или ]
+ * - одинарные кавычки → двойные
+ */
+function sanitizeLlmJson(s: string): string {
+  return s
+    // Убираем ведущие плюсы у чисел: ": +5" → ": 5", но оставляем "-5" и экспоненты
+    .replace(/(:\s*)\+(\d)/g, '$1$2')
+    // Убираем trailing commas: ,] или ,}
+    .replace(/,(\s*[}\]])/g, '$1')
+    // Одинарные кавычки строк → двойные (осторожно, только для простых случаев)
+    .replace(/'([^']*)'/g, '"$1"')
 }
 
 export async function generateScandalEvent(opts: {
@@ -127,10 +143,15 @@ export async function generateScandalEvent(opts: {
   try {
     parsed = JSON.parse(cleaned)
   } catch (e) {
-    // Попытка вытащить JSON из текста
+    // Fallback: извлекаем JSON-блок и санируем типичные невалидности LLM
     const match = cleaned.match(/\{[\s\S]*\}/)
     if (!match) throw new Error('LLM не вернула валидный JSON: ' + cleaned.slice(0, 200))
-    parsed = JSON.parse(match[0])
+    const sanitized = sanitizeLlmJson(match[0])
+    try {
+      parsed = JSON.parse(sanitized)
+    } catch (e2) {
+      throw new Error('LLM вернула невалидный JSON даже после sanitize: ' + sanitized.slice(0, 200))
+    }
   }
 
   // Валидация и нормализация
