@@ -107,16 +107,31 @@ export const useGame = create<GameStore>((set, get) => ({
   init: async () => {
     set({ fetchState: 'loading', lastError: null })
     try {
-      const [stateRes, charsRes, eventsRes, statsRes] = await Promise.all([
-        fetch(API.state).then((r) => r.json()),
-        fetch(API.characters).then((r) => r.json()),
-        fetch(API.events).then((r) => r.json()),
-        fetch(API.stats).then((r) => r.json()),
+      const results = await Promise.allSettled([
+        fetch(API.state).then((r) => (r.ok ? r.json() : Promise.reject(new Error('state API error')))),
+        fetch(API.characters).then((r) => (r.ok ? r.json() : Promise.reject(new Error('characters API error')))),
+        fetch(API.events).then((r) => (r.ok ? r.json() : Promise.reject(new Error('events API error')))),
+        fetch(API.stats).then((r) => (r.ok ? r.json() : Promise.reject(new Error('stats API error')))),
       ])
+      const stateRes = results[0].status === 'fulfilled' ? results[0].value : null
+      const charsRes = results[1].status === 'fulfilled' ? results[1].value : null
+      const eventsRes = results[2].status === 'fulfilled' ? results[2].value : []
+      const statsRes = results[3].status === 'fulfilled' ? results[3].value : null
+
+      // Если ВСЕ упали — показываем ошибку БД
+      const failed = results.filter((r) => r.status === 'rejected')
+      if (failed.length === results.length) {
+        set({
+          fetchState: 'error',
+          lastError: 'База данных недоступна. Проверьте DATABASE_URL и DATABASE_AUTH_TOKEN на Vercel, и что схема применена (bun run db:push).',
+        })
+        return
+      }
+
       set({
         state: stateRes,
-        characters: charsRes,
-        events: eventsRes,
+        characters: Array.isArray(charsRes) ? charsRes : [],
+        events: Array.isArray(eventsRes) ? eventsRes : [],
         stats: statsRes,
         fetchState: 'ready',
       })

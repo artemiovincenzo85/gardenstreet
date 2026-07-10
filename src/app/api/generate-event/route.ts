@@ -4,7 +4,17 @@ import { ensureSeedData } from '@/lib/seed'
 import { db } from '@/lib/db'
 
 export async function POST(req: NextRequest) {
-  await ensureSeedData()
+  try {
+    await ensureSeedData()
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : 'unknown error'
+    console.error('[generate-event] seed error:', msg)
+    return NextResponse.json(
+      { error: 'База данных недоступна. Проверьте DATABASE_URL и DATABASE_AUTH_TOKEN на Vercel.' },
+      { status: 500 },
+    )
+  }
+
   try {
     let body: { locationSlug?: string; participantSlugs?: string[]; focusMood?: string; megaScandal?: boolean } = {}
     try {
@@ -29,8 +39,13 @@ export async function POST(req: NextRequest) {
 
     const { event, newTension } = await persistEvent(generated, body.locationSlug)
 
-    // Подгружаем участников для ответа
-    const slugs = JSON.parse(event.participantSlugs) as string[]
+    // Подгружаем участников для ответа (с защитой от падения JSON.parse)
+    let slugs: string[] = []
+    try {
+      slugs = JSON.parse(event.participantSlugs) as string[]
+    } catch {
+      slugs = []
+    }
     const chars = await db.character.findMany({ where: { slug: { in: slugs } } })
 
     return NextResponse.json({
@@ -57,6 +72,10 @@ export async function POST(req: NextRequest) {
   } catch (e) {
     const msg = e instanceof Error ? e.message : 'unknown error'
     console.error('[generate-event] error:', msg)
-    return NextResponse.json({ error: msg }, { status: 500 })
+    // Возвращаем чистый JSON даже при ошибке LLM — фронтенд покажет toast
+    return NextResponse.json(
+      { error: 'Не удалось сгенерировать скандал. Попробуйте ещё раз.' },
+      { status: 500 },
+    )
   }
 }

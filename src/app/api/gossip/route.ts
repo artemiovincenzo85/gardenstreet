@@ -7,8 +7,8 @@ import { getZai } from '@/lib/zai-instance'
 
 // «Слух от Ольги молочницы» — короткая колоритная сплетня про случайного жителя
 export async function POST() {
-  await ensureSeedData()
   try {
+    await ensureSeedData()
     const [chars, state] = await Promise.all([
       db.character.findMany(),
       db.gameState.findUnique({ where: { id: 'singleton' } }),
